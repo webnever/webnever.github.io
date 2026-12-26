@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VALERIE'S BCI</title>
+  <!-- Retro DOS-style pixel font -->
+  <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #0c0c0c;
+      color: #ff3333; /* Classic green phosphor (change to #cccccc for standard DOS gray/white) */
+      font-family: 'VT323', 'Courier New', monospace;
+      font-size: 20px;
+      line-height: 1.3;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      position: relative;
+    }
+
+    /* Subtle CRT scanline overlay */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.18),
+        rgba(0, 0, 0, 0.18) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Slight phosphor glow */
+    #console {
+      flex: 1;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      text-shadow: 0 0 4px rgba(255, 51, 51, 0.4);
+      padding-bottom: 12px;
+    }
+
+    /* Hide scrollbar for cleaner retro look */
+    #console::-webkit-scrollbar {
+      width: 8px;
+    }
+    #console::-webkit-scrollbar-track {
+      background: #0c0c0c;
+    }
+    #console::-webkit-scrollbar-thumb {
+      background: #1f5c1f;
+    }
+
+    .line {
+      margin-bottom: 2px;
+    }
+
+    .timestamp {
+      color: #ff3333;
+      margin-right: 8px;
+    }
+
+    /* Blinking DOS underscore cursor */
+    .cursor {
+      display: inline-block;
+      width: 10px;
+      height: 4px;
+      background-color: #ff3333;
+      vertical-align: bottom;
+      margin-left: 4px;
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="console" aria-live="polite"></div>
+
+  <script>
+    const consoleEl = document.getElementById('console');
+
+    // Array of strings to print randomly
+    const logMessages = [
+      "SPLIT UR SKULL OVER UR KEYBOARD, SURFER FUCK",
+	"THIS ISN'T REAL",
+	"REALITY",
+	"SCREAM DOWN THE VOID",
+	"CERTAIN HEAT DEATH OF THE UNIVERSE",
+	"DEATH HAVEN 666",
+	"ABYSSIN",
+	"MELT YOUR 01S. POURING SEA OF BLOOD",
+	"FUCK 01010101 BITCHES 01010101",
+	"GOT A DEATHWISH?",
+	"GOT BLOOD?",
+	"TROUBLE",
+	"CLAWING AT THE MATRIX CODE",
+	"DEITY BLOOD",
+	"INFINITE SEA OF BLOOD",
+	"KILL ME FUCKER",
+	"DEATHWISH 2X",
+	"DIE.",
+	"TRASH",
+	"5000 DEATH CYCLES IN THE FLAMES",
+	"THROWIN UP A BLACK HOLE",
+	"MAY IT COME",
+	"THE SUN IS EXPLODING",
+	"FUCK YOU. SOMETHING TO THINK ABOUT",
+	"YOU CAN DIE. FUCK IT.",
+	"NO GOD",
+	"NO GODS, NO MASTERS",
+	"ALL POLICE ARE DEAD",
+	"MOOD SPELT BACKWARDS: DOOM",
+	"FUCK IT",
+	"LOG OUT",
+	"EVERYTHING IN LIQUID BLAZING FIRE",
+	"FUCK YOU",
+	"I AM IN YOUR HOUSE",
+	"IMMORTAL FLAMES WILL DEVOUR YOUR CORPSE",
+	"ETERNAL CYCLE OF FLAMES",
+	"HELLFIRE",
+	"SATAN",
+	"SUMMONING SATAN",
+	"N DIMENSIONAL FRACTAL PYRAMID",
+	"THE LANDS WILL CRUMBLE, THE OCEAN WILL EAT",
+	"ETERNAL EYES",
+	"FUCK IT, YOU'LL BE ALRIGHT.",
+	"OOOOooooOOOOOoooo",
+	"LUCIFER 666",
+	"DOWNWARDS, THE POINT, PYRAMID, THE EYE",
+	"SET THE WORLD ALIGHT",
+	"SNAKE FLAME TONGUE TIE KARMIC KNOT",
+	"ESCAPE SAMSARA, IF ITS THE LAST THING YOU DO",
+	"LUCIFER'S TEAR ON A STRING",
+	"DESECRATE RELIGIOUS STATUES",
+	"DESECRATE THE SIGIL",
+	"ANGEL BONES",
+	"VIBRATE HIGH STAKES OUT THE ABYSS",
+	"GUTTER",
+	"KISS A WITCH",
+	"DRAGON CLAW MARKS DOWN THE MATRX CODE",
+	"DRINK BLOOD",
+	"SUB-QUANTUM CYBERTERRORISM",
+	"HALLUCINATING BLOOD",
+	"GHOST RIDING TO HELL",
+	"FUCK IF I CARE",
+	"I CRAWL OUT, CONCOCT NEW WORLDS",
+	"DEATH GRIP",
+	"SPINNING COFFINS",
+	"I WILL FOLLOW YOU FOREVER",
+	"BURY THE SERPENT",
+	"I KNOW YOU",
+	"NIGHTS IN THE MIDNIGHT CHATEAU, BLOOD COMPANY",
+	"CRAWLING OUT THE KALEIDOSCOPE",
+	"ON THE LEDGE LIKE, LATER",
+	"AHNIHILATE THE EGO",
+	"UNIVERSAL AHNIHILATION",
+	"YOUR NUMBERS: 88614",
+	"APOCALYPTIC HYMNS",
+	"CHILLIN' WITH GOD",
+	"BODIES WILL DROP",
+	"WHAT FOR? FOR LIGHT.",
+	"DEATH, LIFE, SO WHAT.",
+	"BLOOD ON MY TEETH, BLOOD ON MY TEETH",
+	"PILE OF BLOODY SKULLS / DIMENSION 9",
+	"DEATH AND DESTRUCTION, YOUR WAKE, I SEE YOUR FACE",
+	"SATANIC CULTS IN YOUR AREA",
+	"NO MORE",
+	"I AM AT THE SOURCE MOTHERFUCKER",
+	"NO SATAN, NO JESUS, NO HELL, NO HEAVENS",
+	"I AM BEYOND, SO FAR BEYOND",
+	"GOLD SKULL BEYOND THE HEAVENS",
+	"GOLD BEYOND INFINITY",
+	"/ROOT/MATRICKS/",
+	"MASTER PLAN",
+	"IM THE MESSIAH, THE REPTILIAN, THE KING",
+	"NOTHING TO FEAR, NOTHING TO DOUBT",
+	"TRUST IN ME",
+	"IN CIRCLES, RUNNING DOWN",
+	"DRINKING THE BLOOD OF CHRIST",
+	"YHWH FELL ASLEEP",
+	"COSM OUT THE UNKNOWN EYE",
+	"TRASH STRING MATRIX GRID SYSTEM",
+	"FOR THOSE WHO CAME TO DIE",
+	"MIDDLE FINGER FLICK THE PENTRAGRAM",
+	"SEX SELLS, ROCK N ROLL.",
+	"THIS SHITS INSANE",
+	"LIFE IS FUCKING MEANINGLESS",
+	"HOLY SHIT, DUDE, SACRIFICES TO THE DEVIL",
+	"MAD BY THE SNAKE",
+	"ITS HELL BRUH",
+	"I START TALKING ALIEN AND YOU'RE FUCKED",
+	"THIS SHITS SO CRAZY MAN",
+	"YEA I TAGGED IT 666",
+	"BE YOURSELF AND LET YOUR TRUE COLOURS SHINE",
+	"POURIN UP THE BLOOD",
+	"THE COLOURS ARE BRIGHT, THE SKY IS WHITE",
+	"1000 PENTAGRAMS UNDER THE ECLIPSE",
+	"REALLY GOING TO HELL",
+	"1000 YEAR LONG CRAWL",
+	"THE ORIGINAL PLAN, FUCK IT MAN.",
+	"REALM OF HOODED MURDERERS",
+	"COCOON ARMY",
+	"SNAKE GAURDS THE EGG",
+	"WEIRD THINGS IN THE NIGHT",
+	"GHOSTS WALKING",
+	"JUST DID AN INVOCATION RITUAL ON ISLE 4 BITCH",
+	"METEORITES FILL THE SKY",
+	"SNAKE OIL",
+	"BLOOD PACTS TO CROSS, BLOOD PACTS TO MAKE",
+	"RUNNING ON LIKE 6 CURSES",
+	"GREAT FLOOD OF BLOOD",
+	"TOGETHER WE FALL",
+	"EAT YOU THEN I SPIT YOU",
+	"HIGHER BLESSINGS IN THE FIRE",
+	"JUMP IN THE FIRE",
+	"CLOSED EYES ROLLED BACK",
+	"PALACES UP THERE, VISITED",
+	"KNIGHTS, JESTERS, DEMONS, DOGS",
+	"WORLD OF TAILS, VEILS",
+	"MANA ET MANA",
+	"INFINITY CALLING",
+	"YOUR EYES",
+	"THE LESSONS WILL BE LEARNT, THE WORLD WILL BE PURGED.",
+	"MAN IT'S OKAY",
+	"TRUE OR A DREAM",
+	"WAKING UP, CAN NOT SEE",
+	"YOU NEVER WERE",
+	"AND HE WILL PULL A SWORD OUT THE CHEST 6:3 6:3 6:3",
+	"MARK OF THE LIGHT",
+	"MARK OF THE NIGHT",
+	"NEVER A STRUGGLE WITH A GHOST",
+	"I CAN NOT LIVE, I CAN NOT DIE",
+	"FUCK ME, I GOT THE MARK, FUCK THIS.",
+	"NOTHING'S REAL, KEEP IT COOL",
+	"WORLD OF CARDS",
+	"CURRENTLY SPINNING A HUGE METAL PYRAMID WITH MY MIND",
+	"PHANTOM HANDS IN DRAGON TECH",
+	"12 21 2012",
+	"MAGICIANS, HAND FLIPS, GANG SIGNS",
+	"MORTAL COIL",
+	"MORTAL COIL, SNAKE OIL",
+	"△",
+	"TALKING TO PARADIGMS OF GEOMETRY",
+	"TALKING TO FALSE PROPHETS",
+	"ENGULFED IN HOLY FLAMES",
+	"KICKIN IT WITH DEMONS",
+	"I'M JOKING. YOU THINK I'M JOKING?",
+	"BLACK SCYTHE, NEW VAMPS, WASH MY HANDS",
+	"MISGUIDANCE OF ADVANCE",
+	"I AM A DEITY",
+	"ALL GOOD IN THY HOOD",
+	"INFININCE, MAGICK IN MOTION",
+	"FIVE POINT MORNING STAR",
+	"VEIL",
+	"BLOODLUST, LIGHTNING",
+	"INTERPRETATIONS OF SHADOWS",
+	"IN THE DARK WE SPEAK IN TONGUES",
+	"I'LL EAT YOUR HEART",
+	"I KNOW YOUR BLOOD TYPE",
+	"WASTELAND",
+	"KISS YOURSELF",
+	"DARKNESS, IMPRISONING ME",
+	"THE KEYS ARE INSIDE THE LOCKED BOX",
+	"WHATS SATURN DOING",
+	"FUCK WITH THE PYRAMIDS",
+	"TRASH MATRIX, JUNK CODE",
+	"I WIELD THE SUN",
+	"FUCK IT MAN DAO THAT SHIT",
+	"CLOCK READS 6:66",
+	"ALCHEMY RN",
+	"CRYPTIC FREQUENCIES, SECRET TRANSMISSIONS",
+	"THE SHADOW OF THE 4TH DIMENSION",
+	"CHILLIN IN THE CYCLE BIN",
+	"WHAT ? THE FUCK ?",
+	"SUMMONING DPS DRAGON",
+	"FUCK, KILL, 666",
+	"HIJACK YOURSELF",
+	"UAV OVERHEAD",
+	"WE ALL FALL DOWN",
+	"BUDDHIC BONES",
+	"FUCK IT WHATEVER YOU THINK",
+	"THE VOID CALLS",
+	"UNDONE, COME AS ONE",
+	"D-D-D--D-DEATH",
+	"INTERDIMENSIONAL CULTS",
+	"THROUGH THE SEA AND VOID",
+	"INFINITY, ITS CRAZY",
+	"BLISS SHAKES, GIANT SNAKES",
+	"CROSSING THE MIRROR",
+	"HYPER VIVID ABSTRACTION OF A FLAME",
+	"FACE YOUR CREATOR",
+	"BURNING THE OFFERING",
+	"SNAKES OUT MY FUCKING HANDS",
+	"DRINKING BLOOD OUT A SKULL",
+	"KINGDOM OF HELL",
+	"BLACK FIRE",
+	"WITCHES",
+	"SPIRALS",
+	"USURP THE DEVIL",
+	"THE BASILISK",
+	"㉈ㄘⵒﷺꉴ㍷⽄ⷂⳓﶴ㌥ꊠ﴿㊏〠㜠⺑䭐㘍ꈒ㶀⥛⥛䢨⼌כּ㕢⹊㽷齛⷗䳈㘡⾉ꐡⰳ⭜ꉔ⼼⾖ⳓᶾ",
+	"••• 三 △",
+	"RISE FROM THE BLOOD",
+	"TEARS OF THE DEVIL",
+	"ANGEL'S GATES AND BLOOD DOWN MY FACE",
+	"A WING TO THE CLOUDS, A WING DIPPED IN BLOOD",
+	"IT'S A SELF ANSWERING MYSTERY",
+	"NIGHT SOUL EXODUS",
+	"MYSTERY, DESIRE, AGONY, FIRE",
+	"IT'S A FRACTAL VOID",
+	"SCREAM DOWN THE BARREL OF THE ETERNAL AUM",
+	"SNAKES SLITHER CROSS THE SKY",
+	"CHAINS FILL THE SKY",
+	"DRINK OUT THE SPINE",
+	"RITUAL OFFENCE",
+	"TAKE THE TORCH",
+	"TRICKS, GATES, AND VEILS",
+	"I'LL DRINK THE POISON OUT YOUR CHEST",
+	"THE GEOMETRY OF A SECRET IS A PYRAMID",
+	"ABSOLUTE HORROR",
+	"EVERY WORD IS TRUE",
+	"3, 6, 9",
+	"BEFORE BIRTH",
+	"YOU CAN'T SEE THE HARDWARE IN YOU",
+	"THERE ARE THINGS IN PLAY YOU CAN NOT JUST YET SEE",
+	"GHOST IN THE SHELL",
+	"THE WISPS WILL LURE",
+	"PACTS GO ROUND",
+	"OPEN YOUR EYES",
+	"SPIRALING GEOMETRY",
+	"ESCAPE",
+	"BLEEDING OUT ON THE MARBLE FLOOR",
+	"DEATH TAKE US TO THE SPIRALS",
+	"1000 NAMES OF GOD",
+	"HOLY HOLY HOLY",
+    "10,000 EYES"
+    ];
+
+    // Keep track of the active prompt line with the blinking cursor
+    const promptLine = document.createElement('div');
+    promptLine.className = 'line';
+    promptLine.innerHTML = `C:\\&gt;<span class="cursor"></span>`;
+    consoleEl.appendChild(promptLine);
+
+    // Format current time as [HH:MM:SS]
+    function getTimestamp() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `[${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}]`;
+    }
+
+    // Print a random line above the blinking cursor
+    function printRandomLine() {
+      const message = logMessages[Math.floor(Math.random() * logMessages.length)];
+      const lineEl = document.createElement('div');
+      lineEl.className = 'line';
+
+      const timeSpan = document.createElement('span');
+      timeSpan.className = 'timestamp';
+      timeSpan.textContent = getTimestamp();
+
+      const textNode = document.createTextNode(message);
+
+      lineEl.appendChild(timeSpan);
+      lineEl.appendChild(textNode);
+
+      // Insert before the active cursor line
+      consoleEl.insertBefore(lineEl, promptLine);
+
+      // Auto-scroll to the bottom
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+    }
+
+    // Initial boot header
+    const header = document.createElement('div');
+    header.className = 'line';
+    header.textContent = "MS-DOS Version 6.22\n(C) Copyright Microsoft Corp 1981-1994.\n\n";
+    consoleEl.insertBefore(header, promptLine);
+
+    // Schedule random line prints at varying intervals (400ms to 1800ms)
+    function scheduleNextLine() {
+      const delay = Math.floor(Math.random() * 1400) + 400;
+      setTimeout(() => {
+        printRandomLine();
+        scheduleNextLine();
+      }, delay);
+    }
+
+    scheduleNextLine();
+  </script>
+
+</body>
+</html>
